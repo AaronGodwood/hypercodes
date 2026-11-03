@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hypercodes"
+version = "0.1.0"
+description = "Hyperbolic surface codes from finite quotients of triangle groups"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Aaron Godwood" }]
+dependencies = ["numpy>=1.22", "scipy>=1.8"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
