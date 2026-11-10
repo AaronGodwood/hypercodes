@@ -79,3 +79,19 @@ def rref(M):
 def rank(M) -> int:
     A = to_dense(M)
     return len(_rref_packed(pack(A), A.shape[1])[1])
+
+
+
+def nullspace(M) -> np.ndarray:
+    """Basis of {x : M x = 0} over F2, one basis vector per row."""
+    A = to_dense(M)
+    n = A.shape[1]
+    R, piv = rref(A)
+    free = np.setdiff1d(np.arange(n), piv)
+    N = np.zeros((free.size, n), dtype=np.uint8)
+    N[np.arange(free.size), free] = 1
+
+    if piv:
+        N[:, piv] = R[:, free].T
+
+    return N

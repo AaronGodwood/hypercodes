@@ -27,3 +27,13 @@ def test_rank_matches_reference_across_word_boundaries():
     for rows, cols in [(5, 7), (40, 63), (40, 64), (70, 65), (130, 200)]:
         A = (rng.random((rows, cols)) < 0.3).astype(np.uint8)
         assert f2.rank(A) == _rank_reference(A)
+
+
+
+def test_nullspace_is_kernel_of_full_dimension():
+    rng = np.random.default_rng(2)
+    A = (rng.random((30, 90)) < 0.2).astype(np.uint8)
+    N = f2.nullspace(A)
+    assert not ((A.astype(int) @ N.T.astype(int)) % 2).any()
+    assert N.shape[0] == 90 - f2.rank(A)
+    assert f2.rank(N) == N.shape[0]
