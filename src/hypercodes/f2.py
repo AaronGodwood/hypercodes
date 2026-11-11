@@ -95,3 +95,32 @@ def nullspace(M) -> np.ndarray:
         N[:, piv] = R[:, free].T
 
     return N
+
+
+
+
+class RowSpace:
+    """Row space of a matrix, with fast membership tests for repeated queries."""
+
+
+
+
+    def __init__(self, M):
+        A = to_dense(M)
+        self.cols = A.shape[1]
+        self._R, self.pivots = _rref_packed(pack(A), self.cols)
+        self._words = [divmod(c, 64) for c in self.pivots]
+
+
+    @property
+    def rank(self) -> int:
+        return len(self.pivots)
+
+
+    def contains(self, v) -> bool:
+        x = pack(to_dense(v))[0].copy()
+
+        for i, (w, b) in enumerate(self._words):
+            if (x[w] >> np.uint64(b)) & np.uint64(1):
+                x ^= self._R[i]
+        return not x.any()

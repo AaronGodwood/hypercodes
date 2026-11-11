@@ -1,3 +1,5 @@
+import itertools
+
 import numpy as np
 
 from hypercodes import f2
@@ -37,3 +39,12 @@ def test_nullspace_is_kernel_of_full_dimension():
     assert not ((A.astype(int) @ N.T.astype(int)) % 2).any()
     assert N.shape[0] == 90 - f2.rank(A)
     assert f2.rank(N) == N.shape[0]
+
+
+def test_rowspace_membership():
+    A = np.array([[1, 1, 0, 0], [0, 1, 1, 0]], dtype=np.uint8)
+    rs = f2.RowSpace(A)
+    members = {tuple((np.array(c) @ A) % 2) for c in itertools.product([0, 1], repeat=2)}
+
+    for v in itertools.product([0, 1], repeat=4):
+        assert rs.contains(np.array(v)) == (v in members)
