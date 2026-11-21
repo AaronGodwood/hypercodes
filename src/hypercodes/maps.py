@@ -32,6 +32,14 @@ def as_permutation(p, name: str = "permutation") -> np.ndarray:
 
 
 
+
+def inverse(p: np.ndarray) -> np.ndarray:
+    inv = np.empty_like(p)
+    inv[p] = np.arange(p.size)
+    return inv
+
+
+
 def orbits(p: np.ndarray):
     """Cycle decomposition of p. Returns (label per point, cycle lengths)."""
     pl = p.tolist()
@@ -164,6 +172,13 @@ class Map:
         if len(fr) == 1 and len(vs) == 1:
             return (fr.pop(), vs.pop())
         return None
+
+    def dual(self) -> "Map":
+        """Dual map on the same darts and the same edge labels (faces and vertices exchanged)."""
+
+        return Map(inverse(self.sigma), inverse(self.rho), name=f"dual of {self.name}".strip(),
+                   vertex_transitive=self.face_transitive,
+                   face_transitive=self.vertex_transitive, meta=self.meta)
 
 
 

@@ -1,5 +1,5 @@
+import numpy as np
 import pytest
-
 from hypercodes import Map, klein_quartic
 
 
@@ -9,6 +9,15 @@ def test_klein_quartic_cells():
     assert m.genus == 3
     assert m.type == (7, 3)
     assert m.meta["group_order"] == 168
+
+
+def test_dual_swaps_cells_and_keeps_edge_labels():
+    m = klein_quartic()
+    d = m.dual()
+    assert d.type == (3, 7)
+    assert (d.num_vertices, d.num_faces) == (m.num_faces, m.num_vertices)
+    assert np.array_equal(d.tau, m.tau)
+    assert np.array_equal(d.edge_darts, m.edge_darts)
 
 
 
