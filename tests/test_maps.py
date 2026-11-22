@@ -1,6 +1,8 @@
 import numpy as np
 import pytest
-from hypercodes import Map, klein_quartic
+
+from hypercodes import Map, klein_quartic, torus_map
+
 
 
 def test_klein_quartic_cells():
@@ -18,6 +20,13 @@ def test_dual_swaps_cells_and_keeps_edge_labels():
     assert (d.num_vertices, d.num_faces) == (m.num_faces, m.num_vertices)
     assert np.array_equal(d.tau, m.tau)
     assert np.array_equal(d.edge_darts, m.edge_darts)
+
+
+
+def test_torus_is_genus_one():
+    m = torus_map((4, 0), (0, 4))
+    assert (m.num_vertices, m.num_edges, m.num_faces, m.genus) == (16, 32, 16, 1)
+    assert m.type == (4, 4)
 
 
 
