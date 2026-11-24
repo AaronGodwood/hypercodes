@@ -83,6 +83,45 @@ def _is_transitive(rho: np.ndarray, sigma: np.ndarray) -> bool:
     return count == len(r)
 
 
+
+def isomorphic(m1: "Map", m2: "Map", regular: bool = False) -> bool:
+    """True if some dart bijection carries (rho1, sigma1) to (rho2, sigma2), preserving orientation.
+
+    Maps are connected, so an isomorphism is fixed by the image of dart 0; try each candidate.
+    With ``regular=True`` (m2 orientably regular) any isomorphism can be composed with an
+    automorphism of m2 to fix dart 0, so only that one candidate is tried: O(n) instead of O(n^2).
+    """
+
+
+    if m1.num_darts != m2.num_darts or m1.type != m2.type:
+        return False
+    r1, s1, r2, s2 = m1.rho.tolist(), m1.sigma.tolist(), m2.rho.tolist(), m2.sigma.tolist()
+    n = len(r1)
+    for start in ([0] if regular else range(n)):
+        phi = [-1] * n
+        phi[0] = start
+        stack = [0]
+        ok = True
+
+
+        while stack and ok:
+            d = stack.pop()
+
+
+            for a, b in ((r1, r2), (s1, s2)):
+                x, y = a[d], b[phi[d]]
+                if phi[x] < 0:
+                    phi[x] = y
+                    stack.append(x)
+                elif phi[x] != y:
+                    ok = False
+                    break
+
+        if ok and len(set(phi)) == n:
+            return True
+    return False
+
+
 class Map:
     """A connected oriented map (cellulation of a closed orientable surface)."""
 
