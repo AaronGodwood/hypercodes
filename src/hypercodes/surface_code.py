@@ -7,6 +7,7 @@ import numpy as np
 
 from . import f2
 from .chain import boundary_1, boundary_2
+from .distance import csr_adjacency, exact_signatures, shortest_nontrivial_cycle, verify_logical
 from .logicals import tree_cotree
 from .maps import Map
 
@@ -87,6 +88,42 @@ class SurfaceCode:
 
         for name, ok in self.checks(ranks).items():
             assert ok, name
+    # --- distances ------------------------------------------------------------
+    def _distance(self, which: str, roots, return_logical: bool):
+        m = self.map
+        if which == "z":
+            ends, nodes, sig_l, checks, transitive = m.edge_vertices, m.num_vertices, self.lx, self.hx, m.vertex_transitive
+        else:
+            ends, nodes, sig_l, checks, transitive = m.edge_faces, m.num_faces, self.lz, self.hz, m.face_transitive
+        if roots is None and transitive:
+            roots = [0]
+        d, edges = shortest_nontrivial_cycle(ends, nodes, exact_signatures(sig_l), roots,
+                                             csr_adjacency(ends, nodes))
+        if edges is not None:
+            verify_logical(edges, checks, sig_l)
+        return (d, edges) if return_logical else d
+
+    def distance_z(self, roots=None, return_logical: bool = False):
+        """Minimum weight of a non-trivial Z-logical: shortest non-trivial cycle in the graph.
+
+        The returned cycle is re-verified with exact arithmetic.
+        """
+        return self._distance("z", roots, return_logical)
+
+    def distance_x(self, roots=None, return_logical: bool = False):
+        """Minimum weight of a non-trivial X-logical: shortest non-trivial cycle in the dual graph."""
+        return self._distance("x", roots, return_logical)
+
+    def distance(self) -> int:
+        return min(self.distance_x(), self.distance_z())
+
+
+
+    def parameters(self) -> dict:
+        dx, dz = self.distance_x(), self.distance_z()
+        t = self.map.type
+        return {"name": self.map.name, "type": t, "genus": self.map.genus, "n": self.n,
+                "k": self.k, "dX": dx, "dZ": dz, "d": min(dx, dz), "rate": self.k / self.n}
 
     def dual(self) -> "SurfaceCode":
         """Code of the dual map: identical up to exchanging X and Z."""
