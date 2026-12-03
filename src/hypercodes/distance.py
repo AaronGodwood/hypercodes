@@ -8,11 +8,14 @@ appears among these candidates. Each BFS is truncated once no shorter candidate 
 appear (level L with 2L + 1 >= best), so using every vertex as a root stays cheap.
 Each edge carries a signature (``exact_signatures``), a row of uint64 words whose bit i
 is L[i, e]. A candidate is non-trivial iff the XOR of the signatures along it is non-zero.
+
+``shortest_nontrivial_cycle_exhaustive`` enumerates every simple cycle up to a
+given length. It is intended as an independent check on small codes.
 """
 
 from __future__ import annotations
 
-from typing import Iterable
+from typing import Callable, Iterable
 
 import numpy as np
 import scipy.sparse as sp
@@ -155,3 +158,67 @@ def verify_logical(edges, checks, logicals) -> None:
         raise ValueError("returned edge set is not a cycle: it fails the opposite-type checks")
     if not ((sp.csr_matrix(logicals, dtype=np.int64) @ v) % 2).any():
         raise ValueError("returned cycle is homologically trivial")
+
+def _adjacency(ends: np.ndarray, num_nodes: int):
+    adj: list[list[tuple[int, int]]] = [[] for _ in range(num_nodes)]
+
+    for e in range(ends.shape[0]):
+        a, b = int(ends[e, 0]), int(ends[e, 1])
+        adj[a].append((b, e))
+
+        if a != b:
+            adj[b].append((a, e))
+
+    return adj
+
+
+
+def shortest_nontrivial_cycle_exhaustive(ends: np.ndarray, num_nodes: int,
+                                         is_nontrivial: Callable[[list[int]], bool],
+                                         max_length: int):
+    """Shortest non-trivial simple cycle of length <= max_length, by enumerating them all.
+
+    Returns (length, edge_indices) or (None, None) if no non-trivial cycle that short exists.
+    """
+    adj = _adjacency(ends, num_nodes)
+
+    for e in range(ends.shape[0]):
+        if ends[e, 0] == ends[e, 1] and is_nontrivial([e]):
+            return 1, np.array([e])
+
+
+
+    class _Found(Exception):
+        pass
+    for L in range(2, max_length + 1):
+        for s in range(num_nodes):
+            path: list[int] = []
+            on_path = {s}
+
+
+
+            def dfs(u: int):
+                depth = len(path)
+
+
+                for w, e in adj[u]:
+                    if e in path:
+                        continue
+
+                    if w == s:
+                        if depth + 1 == L and is_nontrivial(path + [e]):
+                            raise _Found(path + [e])
+                    elif w > s and w not in on_path and depth + 1 < L:
+                        path.append(e)
+                        on_path.add(w)
+                        dfs(w)
+                        path.pop()
+                        on_path.discard(w)
+
+
+            try:
+                dfs(s)
+            except _Found as f:
+                return L, np.array(sorted(f.args[0]))
+
+    return None, None

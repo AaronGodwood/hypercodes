@@ -7,7 +7,8 @@ import numpy as np
 
 from . import f2
 from .chain import boundary_1, boundary_2
-from .distance import csr_adjacency, exact_signatures, shortest_nontrivial_cycle, verify_logical
+from .distance import (csr_adjacency, exact_signatures, shortest_nontrivial_cycle,
+                       shortest_nontrivial_cycle_exhaustive, verify_logical)
 from .logicals import tree_cotree
 from .maps import Map
 
@@ -116,6 +117,39 @@ class SurfaceCode:
 
     def distance(self) -> int:
         return min(self.distance_x(), self.distance_z())
+
+
+
+    def distance_z_exhaustive(self, max_length: int):
+        """Independent check: enumerate graph cycles and test them against rowspace(H_Z)."""
+        stab = f2.RowSpace(self.hz)
+        n = self.n
+
+
+
+
+        def nontrivial(edges):
+            v = np.zeros(n, dtype=np.uint8)
+            v[edges] = 1
+            return not stab.contains(v)
+
+        return shortest_nontrivial_cycle_exhaustive(self.map.edge_vertices, self.map.num_vertices,
+                                                    nontrivial, max_length)[0]
+
+
+    def distance_x_exhaustive(self, max_length: int):
+        """Independent check: enumerate dual-graph cycles and test them against rowspace(H_X)."""
+        stab = f2.RowSpace(self.hx)
+        n = self.n
+
+
+
+        def nontrivial(edges):
+            v = np.zeros(n, dtype=np.uint8)
+            v[edges] = 1
+            return not stab.contains(v)
+        return shortest_nontrivial_cycle_exhaustive(self.map.edge_faces, self.map.num_faces,
+                                                    nontrivial, max_length)[0]
 
 
 

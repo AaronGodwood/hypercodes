@@ -4,6 +4,19 @@ from hypercodes import SurfaceCode, klein_quartic, psl2_map, torus_map
 
 
 
+@pytest.mark.parametrize("make, max_len", [
+    (klein_quartic, 9),
+    (lambda: torus_map((4, 0), (0, 4)), 6),
+    (lambda: torus_map((3, 1), (1, 4)), 8),
+    (lambda: torus_map((2, 3), (-3, 2)), 8),
+])
+def test_fast_distance_matches_exhaustive(make, max_len):
+    code = SurfaceCode(make())
+    assert code.distance_z() == code.distance_z_exhaustive(max_len)
+    assert code.distance_x() == code.distance_x_exhaustive(max_len)
+
+
+
 @pytest.mark.parametrize("make", [klein_quartic, lambda: psl2_map(13, 7, 3)])
 def test_single_root_agrees_with_all_roots(make):
     code = SurfaceCode(make())
