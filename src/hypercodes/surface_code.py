@@ -7,10 +7,14 @@ import numpy as np
 
 from . import f2
 from .chain import boundary_1, boundary_2
-from .distance import (csr_adjacency, exact_signatures, shortest_nontrivial_cycle,
-                       shortest_nontrivial_cycle_exhaustive, verify_logical)
+from .distance import (csr_adjacency, exact_signatures, projected_signatures,
+                       shortest_nontrivial_cycle, shortest_nontrivial_cycle_exhaustive,
+                       verify_logical)
 from .logicals import tree_cotree
 from .maps import Map
+
+# Above this many qubits (and with k > 64), "auto" distances use projected signatures.
+PROJECT_ABOVE_N = 20_000
 
 
 class SurfaceCode:
@@ -20,6 +24,7 @@ class SurfaceCode:
         self.hz = boundary_2(m).T.tocsr()
         self.lx, self.lz, self.logical_edges = tree_cotree(m)
         self._dist: dict[str, tuple] = {}
+        self.distance_info: dict[str, dict] = {}
 
 
     @property
@@ -89,31 +94,75 @@ class SurfaceCode:
 
         for name, ok in self.checks(ranks).items():
             assert ok, name
+
+
     # --- distances ------------------------------------------------------------
-    def _distance(self, which: str, roots, return_logical: bool):
+    def resolve_method(self, method: str) -> str:
+        if method == "auto":
+            return "exact" if self.k <= 64 or self.n <= PROJECT_ABOVE_N else "projected"
+
+
+        if method not in ("exact", "projected"):
+            raise ValueError(f"unknown distance method {method!r}")
+
+        return method
+
+    def _distance(self, which: str, roots, return_logical: bool, method: str, seed: int, repeats: int):
         m = self.map
+
+
         if which == "z":
             ends, nodes, sig_l, checks, transitive = m.edge_vertices, m.num_vertices, self.lx, self.hx, m.vertex_transitive
         else:
             ends, nodes, sig_l, checks, transitive = m.edge_faces, m.num_faces, self.lz, self.hz, m.face_transitive
+
         if roots is None and transitive:
             roots = [0]
-        d, edges = shortest_nontrivial_cycle(ends, nodes, exact_signatures(sig_l), roots,
-                                             csr_adjacency(ends, nodes))
+        resolved = self.resolve_method(method)
+        adjacency = csr_adjacency(ends, nodes)
+
+
+        if resolved == "exact":
+            seeds: list[int] = []
+            d, edges = shortest_nontrivial_cycle(ends, nodes, exact_signatures(sig_l), roots, adjacency)
+        else:
+            seeds = [seed + i for i in range(max(1, repeats))]
+            runs = [shortest_nontrivial_cycle(ends, nodes, projected_signatures(sig_l, seed=s), roots, adjacency)
+                    for s in seeds]
+            found = {r[0] for r in runs}
+
+
+            if len(found) != 1:
+                raise RuntimeError(f"projected d_{which.upper()} differs between seeds {seeds}: {sorted(found, key=str)}")
+            d, edges = runs[0]
         if edges is not None:
             verify_logical(edges, checks, sig_l)
+        self.distance_info[which] = {"d": d, "method": resolved, "seeds": seeds}
+
         return (d, edges) if return_logical else d
 
-    def distance_z(self, roots=None, return_logical: bool = False):
+
+    def distance_z(self, roots=None, return_logical: bool = False, method: str = "auto",
+                   seed: int = 0, repeats: int = 2):
         """Minimum weight of a non-trivial Z-logical: shortest non-trivial cycle in the graph.
 
-        The returned cycle is re-verified with exact arithmetic.
+        ``method``: "exact" signatures, "projected" (random 64-bit projection, run with
+        ``repeats`` seeds that must agree), or "auto" (exact when k <= 64 or n <= 20,000).
+        The returned cycle is always re-verified exactly. Details go to ``distance_info["z"]``.
         """
-        return self._distance("z", roots, return_logical)
 
-    def distance_x(self, roots=None, return_logical: bool = False):
-        """Minimum weight of a non-trivial X-logical: shortest non-trivial cycle in the dual graph."""
-        return self._distance("x", roots, return_logical)
+        return self._distance("z", roots, return_logical, method, seed, repeats)
+
+
+
+
+    def distance_x(self, roots=None, return_logical: bool = False, method: str = "auto",
+                   seed: int = 0, repeats: int = 2):
+        """Minimum weight of a non-trivial X-logical: shortest non-trivial cycle in the dual graph.
+
+        Same options as :meth:`distance_z`; details go to ``distance_info["x"]``.
+        """
+        return self._distance("x", roots, return_logical, method, seed, repeats)
 
     def distance(self) -> int:
         return min(self.distance_x(), self.distance_z())

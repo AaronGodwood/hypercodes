@@ -6,8 +6,13 @@ whose candidate cycle is P(v, a) + ab + P(b, v). Z2-homological non-triviality
 satisfies Thomassen's 3-path condition, so a shortest non-trivial cycle through v
 appears among these candidates. Each BFS is truncated once no shorter candidate can
 appear (level L with 2L + 1 >= best), so using every vertex as a root stays cheap.
-Each edge carries a signature (``exact_signatures``), a row of uint64 words whose bit i
-is L[i, e]. A candidate is non-trivial iff the XOR of the signatures along it is non-zero.
+
+Each edge carries a signature, a row of uint64 words. A candidate is non-trivial iff
+the XOR of the signatures along it is non-zero:
+
+* exact signatures (``exact_signatures``): bit i is L[i, e], in ceil(k/64) words;
+* projected signatures (``projected_signatures``): one random 64-bit word per logical,
+  see that function for why this is safe.
 
 ``shortest_nontrivial_cycle_exhaustive`` enumerates every simple cycle up to a
 given length. It is intended as an independent check on small codes.
@@ -42,6 +47,35 @@ def exact_signatures(L) -> np.ndarray:
     i = np.arange(k)
     words[i, i // 64] = np.left_shift(np.uint64(1), (i % 64).astype(np.uint64))
 
+    return _xor_rows(L, words)
+
+
+def projected_signatures(L, bits: int = 64, seed: int = 0) -> np.ndarray:
+    """(n, bits/64) uint64 signatures from a random projection of the k logicals.
+
+    Draw one random ``bits``-bit word w_i per logical i; the signature of edge e is the XOR
+    of w_i over the logicals containing e. For a cycle c this is P (L c), with P the random
+    bits x k matrix whose columns are the w_i.
+
+    Correctness: if P (L c) != 0 then L c != 0, so every cycle the search accepts is a
+    genuine non-trivial logical, and the reported distance is an exact upper bound attained
+    by an explicit operator (which the caller re-verifies with exact arithmetic). The only
+    failure is P killing a shorter non-trivial cycle (L c != 0 but P (L c) = 0), which has
+    probability 2^-bits per candidate, so at most (number of candidate cycles examined)
+    x 2^-bits per run.
+
+    When k <= bits the exact signature is returned instead (bit i = L[i, e]): no projection.
+    """
+    k = L.shape[0]
+
+
+    if k <= bits:
+        sig = exact_signatures(L)
+
+        return np.pad(sig, ((0, 0), (0, bits // 64 - sig.shape[1])))
+    rng = np.random.default_rng(seed)
+    words = rng.integers(0, np.iinfo(np.uint64).max, size=(k, bits // 64), dtype=np.uint64,
+                         endpoint=True)
     return _xor_rows(L, words)
 
 
