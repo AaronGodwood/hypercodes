@@ -1,0 +1,36 @@
+R2.1 :  Type {3,8}_12  Order 96  mV = 2  mF = 1   
+Defining relations for automorphism group:
+[ T^2, R^-3, (R * S)^2, (R * T)^2, (S * T)^2, (R * S^-3)^2 ]
+
+R2.4 :  Type {5,10}_2  Order 20  mV = 10  mF = 5   
+Defining relations for automorphism group:
+[ T^2, S * R^2 * S, (R, S), (R * T)^2, (S * T)^2, R^-5 ]
+
+R2.6 :  Type {8,8}_2  Order 16  mV = 8  mF = 8  Self-dual 
+Defining relations for automorphism group:
+[ T^2, R^3 * S^-1, S * R^2 * S, (R^-1 * T)^2 ]
+
+R3.1 :  Type {3,7}_8  Order 336  mV = 1  mF = 1   
+Defining relations for automorphism group:
+[ T^2, R^-3, (R * S)^2, (R * T)^2, (S * T)^2, S^-7, (R * S^-2)^4 ]
+
+R3.10 :  Type {8,8}_4  Order 32  mV = 8  mF = 8  Self-dual 
+Defining relations for automorphism group:
+[ T^2, S^-1 * R^2 * S^-1, (R * S)^2, 
+(R^-1 * T)^2, (S^-1 * T)^2 ]
+
+R14.1 :  Type {3,7}_12  Order 2184  mV = 1  mF = 1   
+Defining relations for automorphism group:
+[ T^2, R^-3, (R * S)^2, (R * T)^2, (S * T)^2, S^-7, (S * R^-1 * S)^6 ]
+
+R14.2 :  Type {3,7}_26  Order 2184  mV = 1  mF = 1   
+Defining relations for automorphism group:
+[ T^2, R^-3, (R * S)^2, (R * T)^2, (S * T)^2, S^-7, S * R^-1 * S^3 * R * S^-3 * R^-1 * S^2 * R^-1 * S^3 * R^-1 * S^2 * R^-1 * S^2 ]
+
+R14.3 :  Type {3,7}_14  Order 2184  mV = 1  mF = 1   
+Defining relations for automorphism group:
+[ T^2, R^-3, (R * S)^2, (R * T)^2, (S * T)^2, S^-7, S^-1 * R * S^-2 * R * S^-2 * R * S^-2 * R^-2 * S^-2 * R * S^-2 * R * S^-2 * R * S^-1 ]
+
+C7.2 :  Type {7,7}_4  Order 56  mV = 1  mF = 1   
+Defining relations for automorphism group:
+[ (R * S)^2, R^-7, S * R^-3 * S^2 * R^-1 ]
