@@ -11,8 +11,6 @@ import os
 from pathlib import Path
 from typing import Sequence
 
-import numpy as np
-
 from ..census.conder import CensusEntry
 from ..maps import Map
 
@@ -29,14 +27,8 @@ def write_perms(path: str | Path, rho: Sequence[int], sigma: Sequence[int]) -> N
 
 
 def read_perms(path: str | Path):
-    """(rho, sigma) from a two-line text file or a (2, N) uint32 ``.npy`` array."""
-    path = Path(path)
-    if path.suffix == ".npy":
-        a = np.load(path)
-        if a.ndim != 2 or a.shape[0] != 2:
-            raise ValueError(f"{path}: expected shape (2, N), got {a.shape}")
-        return a[0].astype(np.int64), a[1].astype(np.int64)
-    lines = path.read_text().split("\n")
+    """(rho, sigma) from a two-line perm file."""
+    lines = Path(path).read_text().split("\n")
     return [int(x) for x in lines[0].split()], [int(x) for x in lines[1].split()]
 
 

@@ -32,7 +32,7 @@ COLUMNS = ["id", "kind", "genus", "p", "q", "n", "k", "dX", "dZ", "d", "rate", "
            "V", "E", "F", "rank_hx", "rank_hz", "r1_ok", "r2_ok", "r3_check", "seconds", "error"]
 
 
-def legacy_r3_check(info: dict) -> None:
+def set_r3_check(info: dict) -> None:
     """Map check_code's distance_method onto this table's r3_check column."""
     method = info.pop("distance_method")
     info["r3_check"] = "single_root" if method.startswith("single_root") else method
@@ -51,7 +51,7 @@ def sweep_one(args: tuple[CensusEntry, Path]) -> list[dict]:
     try:
         code = SurfaceCode(census_map(e, perm_dir))
         info = check_code(code)
-        legacy_r3_check(info)
+        set_r3_check(info)
         del info["rank_method"]  # census codes are all below the dense-rank cutoff
     except Exception as exc:  # logged to the table so the sweep keeps going
         return [{**base, "seconds": round(time.perf_counter() - t, 3),
